@@ -1,0 +1,1187 @@
+<!doctype html>
+<html lang="ar">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width,initial-scale=1">
+	<title>carzon.DZ SALMI</title>
+	<link rel="stylesheet" href="styles.css">
+	<script src="wilayas-data.js"></script>
+</head>
+<body dir="rtl">
+	<header class="topbar">
+		<div class="brand">carzon.DZ SALMI</div>
+		<button id="hamburgerBtn" class="hamburger" aria-label="قائمة">☰</button>
+		<div class="controls">
+			<label class="control-item">
+				<select id="langSelect" aria-label="اختر اللغة">
+					<option value="ar">العربية</option>
+					<option value="fr">Français</option>
+					<option value="en">English</option>
+				</select>
+			</label>
+
+			<label class="control-item">
+				<select id="roleSelect" aria-label="تبديل الواجهة">
+					<option value="user">مستخدم</option>
+					<option value="admin">مسؤول</option>
+				</select>
+			</label>
+
+			<div class="user-profile" id="userProfile">
+				<span class="user-name" id="userName">Guest</span>
+				<button class="profile-btn" id="profileBtn">👤</button>
+			</div>
+		</div>
+	</header>
+
+	<nav class="main-nav" id="mainNav">
+		<!-- nav items will be filled by JS based on role -->
+	</nav>
+
+	<main class="container">
+		<section id="content">
+			<h1 data-i18n="welcome">مرحبا بك في المتجر</h1>
+			<p data-i18n="intro">تصفح منتجاتنا أو سجل دخول المسؤول لإدارة المتجر.</p>
+		</section>
+	</main>
+
+	<script>
+		const PASSWORD = 'admin123';
+		const langSelect = document.getElementById('langSelect');
+		const roleSelect = document.getElementById('roleSelect');
+		const mainNav = document.getElementById('mainNav');
+		const hamburgerBtn = document.getElementById('hamburgerBtn');
+		const content = document.getElementById('content');
+		const userNameEl = document.getElementById('userName');
+		const profileBtn = document.getElementById('profileBtn');
+
+		let currentUser = null;
+
+		// Load users from localStorage
+		function loadUsers() {
+			return JSON.parse(localStorage.getItem('storeUsers')) || [];
+		}
+
+		function saveUsers(users) {
+			localStorage.setItem('storeUsers', JSON.stringify(users));
+		}
+
+		// Load current logged-in user
+		function loadCurrentUser() {
+			return JSON.parse(localStorage.getItem('currentUser')) || null;
+		}
+
+		function saveCurrentUser(user) {
+			localStorage.setItem('currentUser', JSON.stringify(user));
+		}
+
+		function clearCurrentUser() {
+			localStorage.removeItem('currentUser');
+			currentUser = null;
+		}
+
+		// Load/Save Store Data
+		function loadStoreData() {
+			return JSON.parse(localStorage.getItem('storeData')) || {
+				logo: 'https://images.unsplash.com/photo-1549887534-7931c6c2c5b1?auto=format&fit=crop&w=400&q=80',
+				storeName: 'carzon.DZ SALMI',
+				storeSubtitle: 'متجر إلكتروني عصري',
+				description: 'اكتشف منتجات عالية الجودة بأسعار تنافسية. نحن نوفر تجربة تسوق آمنة وسهلة.',
+				posts: []
+			};
+		}
+
+		function saveStoreData(data) {
+			localStorage.setItem('storeData', JSON.stringify(data));
+		}
+
+		let storeData = loadStoreData();
+
+		const translations = {
+			ar: {
+				welcome: 'مرحبا بك في المتجر',
+				intro: 'تصفح منتجاتنا أو سجل دخول المسؤول لإدارة المتجر.',
+				products: 'المنتجات',
+				about: 'حول المتجر',
+				orders: 'الطلبات',
+				addProduct: 'إضافة المنتجات',
+				manageStore: 'إدارة المتجر',
+				users: 'المستخدمين',
+				productPage: 'قائمة المنتجات',
+				noProducts: 'لا يوجد منتجات حتى الآن. أضف أول منتج من لوحة المسؤول.',
+				login: 'تسجيل الدخول',
+				logout: 'تسجيل الخروج',
+				changeUser: 'تغيير المستخدم',
+				firstName: 'الاسم',
+				lastName: 'اللقب',
+				enterName: 'أدخل اسمك',
+				enterLastName: 'أدخل لقبك',
+				loginButton: 'تسجيل الدخول',
+				welcomeUser: 'أهلا بك',
+				userAlreadyExists: 'المستخدم موجود بالفعل! تم تسجيل الدخول.',
+				allUsers: 'جميع المستخدمين',
+				noUsers: 'لا يوجد مستخدمين بعد.',
+				storeProfile: 'ملف المتجر',
+				editStoreProfile: 'تحرير ملف المتجر',
+				storeLogo: 'شعار المتجر',
+				storeName: 'اسم المتجر',
+				storeSubtitle: 'عنوان المتجر',
+				storeDescription: 'وصف المتجر',
+				storePosts: 'صور المتجر',
+				addPost: 'إضافة صورة',
+				saveChanges: 'حفظ التغييرات',
+				changesSaved: 'تم حفظ التغييرات بنجاح.',
+				changeLogo: 'تغيير الشعار',
+				productName: 'اسم المنتج',
+				productDesc: 'وصف المنتج',
+				productImage: 'اضافة الصور',
+				deliveryHome: 'التوصيل للمنزل',
+				deliveryOffice: 'التوصيل للمكتب',
+				productPrice: 'سعر المنتج',
+				orderNow: 'اطلب الآن',
+				orderPhone: 'رقم الهاتف',
+				orderFirstName: 'الإسم',
+				orderLastName: 'اللقب',
+				orderState: 'الولاية',
+				orderMunicipality: 'البلدية',
+				orderAddress: 'العنوان',
+				orderStatus: 'الحالة',
+				orderPending: 'قيد التنفيذ',
+				orderConfirmed: 'تم التأكيد',
+				confirmOrder: 'تأكيد الطلب',
+				deleteOrder: 'حذف الطلب',
+				orderDate: 'تاريخ الطلب',
+				orderSuccess: 'تم إرسال طلبك بنجاح.',
+				noOrders: 'لا توجد طلبات حتى الآن.',
+				saveProduct: 'حفظ المنتج',
+				updateProduct: 'تحديث المنتج',
+				cancelEdit: 'إلغاء',
+				editLabel: 'تعديل',
+				deleteLabel: 'حذف',
+				addedSuccess: 'تمت إضافة المنتج بنجاح.',
+				updatedSuccess: 'تم تحديث المنتج بنجاح.',
+				deletedSuccess: 'تم حذف المنتج بنجاح.',
+				manageTitle: 'لوحة تحكم المسؤول',
+				aboutText: 'carzon.DZ SALMI هو متجر إلكتروني عصري يقدم تجربة تسوق سهلة وآمنة.',
+				ordersText: 'صفحة الطلبات للمسؤول. هنا يمكنك متابعة طلبات العملاء.',
+				usersText: 'صفحة إدارة المستخدمين للمسؤول. يمكنك مشاهدة العملاء وتعديل صلاحياتهم.'
+			},
+			fr: {
+				welcome: 'Bienvenue dans la boutique',
+				intro: "Parcourez nos produits ou connectez-vous en tant qu'administrateur.",
+				products: 'Produits',
+				about: 'À propos',
+				orders: 'Commandes',
+				addProduct: 'Ajouter des produits',
+				manageStore: 'Gérer la boutique',
+				users: 'Utilisateurs',
+				productPage: 'Liste de produits',
+				noProducts: 'Aucun produit pour le moment. Ajoutez-en depuis le panneau admin.',
+				login: 'Connexion',
+				logout: 'Déconnexion',
+				changeUser: 'Changer l\'utilisateur',
+				firstName: 'Prénom',
+				lastName: 'Nom',
+				enterName: 'Entrez votre prénom',
+				enterLastName: 'Entrez votre nom',
+				loginButton: 'Se connecter',
+				welcomeUser: 'Bienvenue',
+				userAlreadyExists: 'Utilisateur existe déjà! Connecté.',
+				allUsers: 'Tous les utilisateurs',
+				noUsers: 'Aucun utilisateur pour l\'instant.',
+				storeProfile: 'Profil de la boutique',
+				editStoreProfile: 'Modifier le profil',
+				storeLogo: 'Logo de la boutique',
+				storeName: 'Nom de la boutique',
+				storeSubtitle: 'Titre de la boutique',
+				storeDescription: 'Description de la boutique',
+				storePosts: 'Photos de la boutique',
+				addPost: 'Ajouter une photo',
+				saveChanges: 'Enregistrer les modifications',
+				changesSaved: 'Modifications enregistrées avec succès.',
+				changeLogo: 'Changer le logo',
+				productName: 'Nom du produit',
+				productDesc: 'Description du produit',
+				productImage: 'Ajouter des images',
+				deliveryHome: 'Livraison à domicile',
+				deliveryOffice: 'Livraison au bureau',
+				productPrice: 'Prix du produit',
+				orderNow: 'Commander maintenant',
+				orderPhone: 'Téléphone',
+				orderFirstName: 'Prénom',
+				orderLastName: 'Nom',
+				orderState: 'Wilaya',
+				orderMunicipality: 'Commune',
+				orderAddress: 'Adresse',
+				orderStatus: 'Statut',
+				orderPending: 'En attente',
+				orderConfirmed: 'Confirmée',
+				confirmOrder: 'Confirmer la commande',
+				deleteOrder: 'Supprimer la commande',
+				orderDate: 'Date de commande',
+				orderSuccess: 'Votre commande a été envoyée avec succès.',
+				noOrders: 'Aucune commande pour le moment.',
+				saveProduct: 'Enregistrer le produit',
+				updateProduct: 'Mettre à jour le produit',
+				cancelEdit: 'Annuler',
+				editLabel: 'Modifier',
+				deleteLabel: 'Supprimer',
+				addedSuccess: 'Produit ajouté avec succès.',
+				updatedSuccess: 'Produit mis à jour avec succès.',
+				deletedSuccess: 'Produit supprimé avec succès.',
+				manageTitle: 'Panneau d’administration',
+				aboutText: 'carzon.DZ SALMI est une boutique en ligne moderne offrant une expérience d’achat fluide et sécurisée.',
+				ordersText: 'Page des commandes pour l’administrateur. Suivez les commandes des clients ici.',
+				usersText: 'Page de gestion des utilisateurs pour l’administrateur. Affichez les clients et gérez leurs accès.'
+			},
+			en: {
+				welcome: 'Welcome to the store',
+				intro: 'Browse our products or sign in as admin to manage the store.',
+				products: 'Products',
+				about: 'About',
+				orders: 'Orders',
+				addProduct: 'Add Products',
+				manageStore: 'Manage Store',
+				users: 'Users',
+				productPage: 'Product List',
+				noProducts: 'No products yet. Add the first product from the admin panel.',
+				login: 'Login',
+				logout: 'Logout',
+				changeUser: 'Change User',
+				firstName: 'First Name',
+				lastName: 'Last Name',
+				enterName: 'Enter your first name',
+				enterLastName: 'Enter your last name',
+				loginButton: 'Login',
+				welcomeUser: 'Welcome',
+				userAlreadyExists: 'User already exists! Logged in.',
+				allUsers: 'All Users',
+				noUsers: 'No users yet.',
+				storeProfile: 'Store Profile',
+				editStoreProfile: 'Edit Profile',
+				storeLogo: 'Store Logo',
+				storeName: 'Store Name',
+				storeSubtitle: 'Store Title',
+				storeDescription: 'Store Description',
+				storePosts: 'Store Photos',
+				addPost: 'Add Photo',
+				saveChanges: 'Save Changes',
+				changesSaved: 'Changes saved successfully.',
+				changeLogo: 'Change Logo',
+				productName: 'Product Name',
+				productDesc: 'Product Description',
+				productImage: 'Add Images',
+				deliveryHome: 'Home delivery',
+				deliveryOffice: 'Office delivery',
+				productPrice: 'Product Price',
+				orderNow: 'Order Now',
+				orderPhone: 'Phone Number',
+				orderFirstName: 'First Name',
+				orderLastName: 'Last Name',
+				orderState: 'State',
+				orderMunicipality: 'Municipality',
+				orderAddress: 'Address',
+				orderStatus: 'Status',
+				orderPending: 'Pending',
+				orderConfirmed: 'Confirmed',
+				confirmOrder: 'Confirm Order',
+				deleteOrder: 'Delete Order',
+				orderDate: 'Order Date',
+				orderSuccess: 'Your order has been sent successfully.',
+				noOrders: 'No orders yet.',
+				saveProduct: 'Save Product',
+				updateProduct: 'Update Product',
+				cancelEdit: 'Cancel',
+				editLabel: 'Edit',
+				deleteLabel: 'Delete',
+				addedSuccess: 'Product added successfully.',
+				updatedSuccess: 'Product updated successfully.',
+				deletedSuccess: 'Product deleted successfully.',
+				manageTitle: 'Admin Dashboard',
+				aboutText: 'carzon.DZ SALMI is a modern online store offering a smooth and secure shopping experience.',
+				ordersText: 'Admin orders page. Track customer orders here.',
+				usersText: 'Admin users page. View customers and manage access rights.'
+			}
+		};
+
+		const defaultProducts = [
+			{
+				id: 1,
+				images: ['https://images.unsplash.com/photo-1518449070856-9be85812367e?auto=format&fit=crop&w=600&q=80'],
+				name: { ar: 'سماعة لاسلكية', fr: 'Casque sans fil', en: 'Wireless Headset' },
+				description: {
+					ar: 'جودة صوت عالية مع بطارية طويلة العمر.',
+					fr: 'Son de haute qualité avec une batterie longue durée.',
+					en: 'High quality sound with long-lasting battery.'
+				},
+				price: 4999.00
+			}
+		];
+
+		function readFileAsDataURL(file) {
+			return new Promise((resolve, reject) => {
+				const reader = new FileReader();
+				reader.onload = () => resolve(reader.result.toString());
+				reader.onerror = () => reject(reader.error);
+				reader.readAsDataURL(file);
+			});
+		}
+
+		function getProductImage(product, idx = 0) {
+			if (product.images && product.images.length) return product.images[idx % product.images.length];
+			if (product.image) return product.image;
+			return '';
+		}
+
+
+		function populateStateSelect(selectEl, locale) {
+			selectEl.innerHTML = `<option value="">${translations[locale].orderState}</option>` + wilayas.map(w => `<option value="${w.code}">${w.name[locale] || w.name.en}</option>`).join('');
+		}
+
+		function populateMunicipalitySelect(munEl, stateCode, locale) {
+			const w = wilayas.find(x => x.code === stateCode);
+			if (!w || !w.municipalities || w.municipalities.length === 0) {
+				munEl.innerHTML = `<option value="">${translations[locale].orderMunicipality}</option>`;
+				return;
+			}
+			munEl.innerHTML = w.municipalities.map(m => `<option value="${m[locale] || m.en}">${m[locale] || m.en}</option>`).join('');
+		}
+
+		function loadProducts() {
+			return JSON.parse(localStorage.getItem('storeProducts')) || defaultProducts;
+		}
+
+		function saveProducts(products) {
+			localStorage.setItem('storeProducts', JSON.stringify(products));
+		}
+
+		function loadOrders() {
+			return JSON.parse(localStorage.getItem('storeOrders')) || [];
+		}
+
+		function saveOrders(orders) {
+			localStorage.setItem('storeOrders', JSON.stringify(orders));
+		}
+
+		let products = loadProducts();
+		let orders = loadOrders();
+
+		function setDirection(lang) {
+			if (lang === 'ar') document.documentElement.dir = 'rtl';
+			else document.documentElement.dir = 'ltr';
+		}
+
+		function translate(lang) {
+			setDirection(lang);
+			document.querySelectorAll('[data-i18n]').forEach(el => {
+				const key = el.getAttribute('data-i18n');
+				if (translations[lang] && translations[lang][key]) el.textContent = translations[lang][key];
+			});
+			renderNav(roleSelect.value);
+		}
+
+		function createNavItem(key) {
+			const lang = langSelect.value;
+			const li = document.createElement('li');
+			li.textContent = translations[lang][key];
+			li.dataset.action = key;
+			return li;
+		}
+
+		function renderNav(role) {
+			const lang = langSelect.value;
+			mainNav.innerHTML = '';
+			const ul = document.createElement('ul');
+			ul.className = 'nav-list';
+			let items = ['products','about'];
+
+			if (role === 'admin' && sessionStorage.getItem('isAdmin') === 'true') {
+				items = ['orders','addProduct','manageStore','users'];
+			}
+
+			items.forEach(key => ul.appendChild(createNavItem(key)));
+			ul.addEventListener('click', event => {
+				const action = event.target.dataset.action;
+				if (action) handleNavAction(action);
+				// close mobile nav after selecting an item
+				if (action && window.innerWidth <= 900) {
+					mainNav.classList.remove('open');
+					if (hamburgerBtn) hamburgerBtn.setAttribute('aria-expanded','false');
+				}
+			});
+			mainNav.appendChild(ul);
+		}
+
+		function handleNavAction(action) {
+			content.dataset.currentAction = action;
+			switch (action) {
+				case 'products':
+					showProductsPage();
+					break;
+				case 'about':
+					showAboutPage();
+					break;
+				case 'orders':
+					showOrdersPage();
+					break;
+				case 'addProduct':
+					showAddProductPage();
+					break;
+				case 'manageStore':
+					showManageStorePage();
+					break;
+				case 'users':
+					showUsersPage();
+					break;
+			}
+		}
+
+		function updateUserProfile() {
+			if (currentUser) {
+				userNameEl.textContent = `${currentUser.firstName} ${currentUser.lastName}`;
+				userNameEl.style.display = 'inline';
+				profileBtn.style.display = 'inline-block';
+			} else {
+				userNameEl.textContent = 'Guest';
+				userNameEl.style.display = 'none';
+				profileBtn.style.display = 'none';
+			}
+		}
+
+		function showProfileMenu() {
+			if (!currentUser) return;
+			
+			const lang = langSelect.value;
+			const menu = document.createElement('div');
+			menu.className = 'profile-menu';
+			menu.innerHTML = `
+				<div class="profile-menu-item">${currentUser.firstName} ${currentUser.lastName}</div>
+				<hr>
+				<button class="menu-btn logout-btn" id="logoutBtn">${translations[lang].logout}</button>
+				<button class="menu-btn change-user-btn" id="changeUserBtn">${translations[lang].changeUser}</button>
+			`;
+
+			document.body.appendChild(menu);
+
+			document.getElementById('logoutBtn').addEventListener('click', () => {
+				clearCurrentUser();
+				updateUserProfile();
+				showLoginPage();
+				menu.remove();
+			});
+
+			document.getElementById('changeUserBtn').addEventListener('click', () => {
+				clearCurrentUser();
+				updateUserProfile();
+				showLoginPage();
+				menu.remove();
+			});
+
+			document.addEventListener('click', (e) => {
+				if (e.target !== profileBtn && !menu.contains(e.target)) {
+					menu.remove();
+				}
+			});
+		}
+
+		function showLoginPage() {
+			const lang = langSelect.value;
+			content.innerHTML = `
+				<div class="login-container">
+					<div class="login-card">
+						<h1 class="login-title">${translations[lang].login}</h1>
+						<p class="login-subtitle">${translations[lang].welcomeUser}</p>
+						<form id="loginForm" class="login-form">
+							<div class="form-group">
+								<label for="firstName">${translations[lang].firstName}</label>
+								<input 
+									type="text" 
+									id="firstName" 
+									placeholder="${translations[lang].enterName}" 
+									required
+									class="form-input"
+								>
+							</div>
+							<div class="form-group">
+								<label for="lastName">${translations[lang].lastName}</label>
+								<input 
+									type="text" 
+									id="lastName" 
+									placeholder="${translations[lang].enterLastName}" 
+									required
+									class="form-input"
+								>
+							</div>
+							<button type="submit" class="login-btn">${translations[lang].loginButton}</button>
+						</form>
+					</div>
+				</div>
+			`;
+
+			document.getElementById('loginForm').addEventListener('submit', (e) => {
+				e.preventDefault();
+				const firstName = document.getElementById('firstName').value.trim();
+				const lastName = document.getElementById('lastName').value.trim();
+
+				if (!firstName || !lastName) {
+					alert(translations[lang].enterName + ' و ' + translations[lang].enterLastName);
+					return;
+				}
+
+				const users = loadUsers();
+				let user = users.find(u => u.firstName === firstName && u.lastName === lastName);
+
+				if (!user) {
+					user = {
+						id: Date.now(),
+						firstName,
+						lastName,
+						createdAt: new Date().toISOString()
+					};
+					users.push(user);
+					saveUsers(users);
+					alert(`${translations[lang].welcomeUser} ${firstName} ${lastName}!`);
+				} else {
+					alert(translations[lang].userAlreadyExists);
+				}
+
+				currentUser = user;
+				saveCurrentUser(user);
+				updateUserProfile();
+				showProductsPage();
+			});
+		}
+
+		function formatPrice(value, lang) {
+			lang = lang || langSelect.value;
+			const locale = lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-US';
+			return new Intl.NumberFormat(locale, { style: 'currency', currency: 'DZD', maximumFractionDigits: 2 }).format(value);
+		}
+
+		function showProductsPage() {
+			content.dataset.currentAction = 'products';
+			const lang = langSelect.value;
+			const sorted = products.slice().sort((a,b)=>b.id - a.id);
+			content.innerHTML = `
+				<h1>${translations[lang].productPage}</h1>
+				<div class="product-grid">
+					${sorted.length === 0 ? `<p class="empty-state">${translations[lang].noProducts}</p>` : sorted.map(p => `
+						<div class="product-card" data-id="${p.id}">
+							<div class="carousel">
+								<button class="carousel-btn carousel-prev" data-id="${p.id}">&lt;</button>
+								<img src="${getProductImage(p,0)}" alt="${p.name[lang] || p.name.en}" class="carousel-image" data-index="0" loading="lazy" decoding="async">
+								<button class="carousel-btn carousel-next" data-id="${p.id}">&gt;</button>
+							</div>
+							<h3>${p.name[lang] || p.name.en}</h3>
+							<p>${p.description[lang] || p.description.en}</p>
+							<p class="price">${formatPrice(p.price || 0)}</p>
+							<div class="card-actions">
+								<button class="btn" data-id="${p.id}" data-action="order">${translations[lang].orderNow}</button>
+							</div>
+						</div>
+					`).join('')}
+				</div>
+			`;
+
+			document.querySelectorAll('.carousel-prev, .carousel-next').forEach(btn => {
+				btn.addEventListener('click', (e) => {
+					e.preventDefault();
+					const id = Number(btn.dataset.id);
+					const dir = btn.classList.contains('carousel-next') ? 1 : -1;
+					const card = document.querySelector(`.product-card[data-id="${id}"]`);
+					const img = card.querySelector('.carousel-image');
+					const prod = products.find(x => x.id === id);
+					if (!prod) return;
+					const count = (prod.images && prod.images.length) || (prod.image ? 1 : 0);
+					if (count === 0) return;
+					let idx = Number(img.dataset.index) + dir;
+					if (idx < 0) idx = count - 1;
+					if (idx >= count) idx = 0;
+					img.dataset.index = idx;
+					img.src = getProductImage(prod, idx);
+				});
+			});
+
+				content.querySelectorAll('button[data-action="order"]').forEach(button => {
+					button.addEventListener('click', () => showOrderProductPage(Number(button.dataset.id)));
+				});
+		}
+
+		function showOrderProductPage(productId) {
+			const lang = langSelect.value;
+			const product = products.find(item => item.id === productId);
+			if (!product) return showProductsPage();
+			content.dataset.currentAction = 'order';
+			content.innerHTML = `
+				<h1>${translations[lang].orderNow}</h1>
+				<div class="product-card order-detail-card">
+						<img src="${getProductImage(product,0)}" alt="${product.name[lang] || product.name.en}" loading="lazy" decoding="async">
+					<div class="product-card-body">
+						<h2>${product.name[lang] || product.name.en}</h2>
+						<p>${product.description[lang] || product.description.en}</p>
+						<p class="product-price">${formatPrice(product.price, lang)}</p>
+					</div>
+				</div>
+				<form id="orderForm" class="order-form">
+					<label>${translations[lang].orderFirstName}</label>
+					<input id="orderFirstName" type="text" placeholder="${translations[lang].orderFirstName}" required>
+					<label>${translations[lang].orderLastName}</label>
+					<input id="orderLastName" type="text" placeholder="${translations[lang].orderLastName}" required>
+					<label>${translations[lang].orderPhone}</label>
+					<input id="orderPhone" type="tel" placeholder="${translations[lang].orderPhone}" required>
+					<label>${translations[lang].orderState}</label>
+					<select id="orderState" required></select>
+					<label>${translations[lang].orderMunicipality}</label>
+					<select id="orderMunicipality" required><option value="">${translations[lang].orderMunicipality}</option></select>
+				<label>${translations[lang].orderAddress}</label>
+				<input id="orderAddress" type="text" placeholder="${translations[lang].orderAddress}" required>
+					<label>${translations[lang].deliveryHome} / ${translations[lang].deliveryOffice}</label>
+					<select id="orderDelivery" required>
+						<option value="home">${translations[lang].deliveryHome}</option>
+						<option value="office">${translations[lang].deliveryOffice}</option>
+					</select>
+					<button type="submit">${translations[lang].orderNow}</button>
+				</form>
+			`;
+
+			const stateEl = document.getElementById('orderState');
+			const munEl = document.getElementById('orderMunicipality');
+			populateStateSelect(stateEl, lang);
+			stateEl.addEventListener('change', () => populateMunicipalitySelect(munEl, stateEl.value, lang));
+
+			document.getElementById('orderForm').addEventListener('submit', event => {
+				event.preventDefault();
+				const order = {
+					id: Date.now(),
+					productId: product.id,
+					productName: product.name[lang],
+					productPrice: product.price,
+					firstName: document.getElementById('orderFirstName').value.trim(),
+					lastName: document.getElementById('orderLastName').value.trim(),
+					phone: document.getElementById('orderPhone').value.trim(),
+					state: document.getElementById('orderState').value,
+					municipality: document.getElementById('orderMunicipality').value,
+					address: document.getElementById('orderAddress').value.trim(),
+					delivery: document.getElementById('orderDelivery').value,
+					status: 'pending',
+					createdAt: new Date().toISOString()
+				};
+				// phone validation: must start with 0 and be 10 digits
+				if (!/^0\d{9}$/.test(order.phone)) {
+					alert('رقم الهاتف غير صالح. يجب أن يبدأ ب0 ويتكون من 10 أرقام. / Numéro incorrect. Doit commencer par 0 et contenir 10 chiffres.');
+					return;
+				}
+				if (!order.address) {
+					alert(translations[lang].orderAddressRequired);
+					return;
+				}
+				orders.push(order);
+				saveOrders(orders);
+				alert(translations[lang].orderSuccess);
+				showProductsPage();
+			});
+		}
+
+		function showAboutPage() {
+			const lang = langSelect.value;
+			content.innerHTML = `
+				<div class="store-profile-container">
+					<div class="store-profile-header">
+						<img src="${storeData.logo}" alt="${storeData.storeName}" class="store-logo-large">
+					</div>
+					<div class="store-profile-info">
+						<h1>${storeData.storeName}</h1>
+						<p class="store-subtitle">${storeData.storeSubtitle}</p>
+						<p class="store-description">${storeData.description}</p>
+					</div>
+					<div class="store-gallery">
+						<h2>${translations[lang].storePosts}</h2>
+						${storeData.posts && storeData.posts.length > 0 ? `
+							<div class="posts-grid">
+								${storeData.posts.map(post => `
+									<div class="post-item">
+										<img src="${post.image}" alt="post" loading="lazy" decoding="async">
+										${post.caption ? `<p class="post-caption">${post.caption}</p>` : ''}
+									</div>
+								`).join('')}
+							</div>
+						` : `<p class="empty-state">${translations[lang].noProducts}</p>`}
+					</div>
+				</div>
+			`;
+		}
+
+		function showOrdersPage() {
+			const lang = langSelect.value;
+			const locale = lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-US';
+			content.dataset.currentAction = 'orders';
+			const sortedOrders = orders.slice().sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+			content.innerHTML = `
+				<h1>${translations[lang].orders}</h1>
+				<p>${translations[lang].ordersText}</p>
+				<div class="orders-grid">
+					${sortedOrders.length === 0 ? `<p class="empty-state">${translations[lang].noOrders}</p>` : sortedOrders.map(order => {
+						const w = wilayas.find(x => x.code === order.state);
+						const stateLabel = w ? (w.name[lang] || w.name.en) : order.state;
+						const deliveryLabel = order.delivery === 'office' ? translations[lang].deliveryOffice : translations[lang].deliveryHome;
+						return `
+							<div class="order-card ${order.status === 'confirmed' ? 'confirmed' : ''}" data-id="${order.id}">
+								<h2>${order.productName}</h2>
+								<p class="order-line"><strong>${translations[lang].productPrice}:</strong> ${formatPrice(order.productPrice, lang)}</p>
+								<p class="order-line"><strong>${translations[lang].orderFirstName}:</strong> ${order.firstName}</p>
+								<p class="order-line"><strong>${translations[lang].orderLastName}:</strong> ${order.lastName}</p>
+								<p class="order-line"><strong>${translations[lang].orderPhone}:</strong> ${order.phone}</p>
+								<p class="order-line"><strong>${translations[lang].orderState}:</strong> ${stateLabel}</p>
+								<p class="order-line"><strong>${translations[lang].orderMunicipality}:</strong> ${order.municipality}</p>
+								<p class="order-line"><strong>${translations[lang].deliveryHome}:</strong> ${deliveryLabel}</p>
+								<p class="order-line"><strong>${translations[lang].orderDate}:</strong> ${new Date(order.createdAt).toLocaleString(locale)}</p>
+								<div class="order-actions">
+									<button class="btn confirm-btn" data-id="${order.id}" data-action="confirm">${order.status === 'confirmed' ? '✓ ' + translations[lang].orderConfirmed : translations[lang].confirmOrder}</button>
+									<button class="btn delete-btn" data-id="${order.id}" data-action="delete">${translations[lang].deleteOrder}</button>
+								</div>
+							</div>
+						`;
+					}).join('')}
+				</div>
+				`;
+
+			content.querySelectorAll('.order-actions button').forEach(btn => {
+				btn.addEventListener('click', () => {
+					const id = Number(btn.dataset.id);
+					const action = btn.dataset.action;
+					if (action === 'confirm') {
+						orders = orders.map(order => order.id === id ? { ...order, status: 'confirmed' } : order);
+						saveOrders(orders);
+						alert(translations[lang].orderConfirmed);
+						showOrdersPage();
+					}
+					if (action === 'delete') {
+						if (confirm('هل تريد حذف هذا الطلب؟ / Voulez-vous supprimer cette commande ? / Delete this order?')) {
+							orders = orders.filter(order => order.id !== id);
+							saveOrders(orders);
+							alert(translations[lang].deletedSuccess);
+							showOrdersPage();
+						}
+					}
+				});
+			});
+		}
+		let editingProductId = null;
+
+		function showAddProductPage() {
+			const lang = langSelect.value;
+			const editProduct = products.find(product => product.id === editingProductId) || null;
+			const buttonText = editProduct ? translations[lang].updateProduct : translations[lang].saveProduct;
+			const imagesValue = editProduct ? (editProduct.images || (editProduct.image ? [editProduct.image] : [])) : [];
+			const nameValue = editProduct ? editProduct.name[lang] : '';
+			const descValue = editProduct ? editProduct.description[lang] : '';
+			const priceValue = editProduct ? editProduct.price : '';
+			content.innerHTML = `
+				<h1>${translations[lang].addProduct}</h1>
+				<form id="productForm" class="product-form">
+					<label>${translations[lang].productName}</label>
+					<input id="productName" type="text" value="${nameValue}" placeholder="${translations[lang].productName}" required>
+					<label>${translations[lang].productDesc}</label>
+					<textarea id="productDesc" rows="4" placeholder="${translations[lang].productDesc}" required>${descValue}</textarea>
+					<label>${translations[lang].productPrice}</label>
+					<input id="productPrice" type="number" min="0" step="0.01" value="${priceValue}" placeholder="0.00" required>
+					<label>${translations[lang].productImage} (max 10)</label>
+					<div id="productImageControls">
+						<div id="productImageContainer"></div>
+						<div style="margin-top:8px;"><button type="button" id="addImageBtn" class="secondary-button">+ ${translations[lang].productImage}</button></div>
+					</div>
+					<div class="preview-row">
+						${imagesValue.map(img => `<img class="image-preview" src="${img}" alt="preview" loading="lazy" decoding="async">`).join('')}
+					</div>
+					<button type="submit">${buttonText}</button>
+					${editProduct ? `<button type="button" id="cancelEdit" class="secondary-button">${translations[lang].cancelEdit}</button>` : ''}
+				</form>
+				<div class="product-grid">
+					${products.length === 0 ? `<p class="empty-state">${translations[lang].noProducts}</p>` : products.map(product => `
+						<div class="product-card admin-card" data-id="${product.id}">
+							<div class="carousel">
+								<button class="carousel-btn carousel-prev" data-id="${product.id}">&lt;</button>
+								<img src="${getProductImage(product,0)}" alt="${product.name[lang]}" class="carousel-image" data-index="0" loading="lazy" decoding="async">
+								<button class="carousel-btn carousel-next" data-id="${product.id}">&gt;</button>
+							</div>
+							<h3>${product.name[lang]}</h3>
+							<p>${product.description[lang]}</p>
+							<div class="product-actions">
+								<button type="button" class="edit-button" data-action="edit" data-id="${product.id}">${translations[lang].editLabel}</button>
+								<button type="button" class="delete-button" data-action="delete" data-id="${product.id}">${translations[lang].deleteLabel}</button>
+							</div>
+						</div>
+					`).join('')}
+				</div>
+			`;
+
+			// show immediate previews when selecting files
+			const imageInputEl = document.getElementById('productImage');
+			const previewRowEl = content.querySelector('.preview-row');
+			if (imageInputEl) {
+				imageInputEl.addEventListener('change', async () => {
+					const files = Array.from(imageInputEl.files || []).slice(0, MAX_IMAGES - imagesValue.length);
+					if (files.length === 0) return;
+					const previews = await Promise.all(files.map(f => readFileAsDataURL(f)));
+					const allPreviews = imagesValue.concat(previews).slice(0, MAX_IMAGES);
+						if (previewRowEl) previewRowEl.innerHTML = allPreviews.map(img => `<img class="image-preview" src="${img}" alt="preview" loading="lazy" decoding="async">`).join('');
+				});
+			}
+
+			const MAX_IMAGES = 10;
+			document.getElementById('productForm').addEventListener('submit', async event => {
+				event.preventDefault();
+				const name = document.getElementById('productName').value.trim();
+				const desc = document.getElementById('productDesc').value.trim();
+				const price = parseFloat(document.getElementById('productPrice').value);
+				const imageInput = document.getElementById('productImage');
+				let images = imagesValue.slice();
+				if (imageInput.files && imageInput.files.length > 0) {
+					const files = Array.from(imageInput.files).slice(0, MAX_IMAGES - images.length);
+					const newImages = await Promise.all(files.map(f => readFileAsDataURL(f)));
+					images = images.concat(newImages).slice(0, MAX_IMAGES);
+				}
+				if (!name || !desc || images.length === 0 || Number.isNaN(price)) return alert('Please complete all fields and add at least one image');
+				if (editingProductId) {
+					products = products.map(product => {
+						if (product.id === editingProductId) {
+							return {
+								...product,
+								images,
+								price,
+								name: { ar: name, fr: name, en: name },
+								description: { ar: desc, fr: desc, en: desc }
+							};
+						}
+						return product;
+					});
+					saveProducts(products);
+					alert(translations[lang].updatedSuccess);
+					editingProductId = null;
+				} else {
+					products.push({
+						id: Date.now(),
+						images,
+						price,
+						name: { ar: name, fr: name, en: name },
+						description: { ar: desc, fr: desc, en: desc }
+					});
+					saveProducts(products);
+					alert(translations[lang].addedSuccess);
+				}
+				showAddProductPage();
+			});
+
+			const list = content.querySelector('.product-grid');
+			if (list) {
+				list.addEventListener('click', event => {
+					const button = event.target.closest('button');
+					if (!button) return;
+					const action = button.dataset.action;
+					const id = Number(button.dataset.id);
+					if (action === 'edit') {
+						editingProductId = id;
+						showAddProductPage();
+					}
+					if (action === 'delete') {
+						if (confirm('هل تريد حذف هذا المنتج؟ / Voulez-vous supprimer ce produit ? / Delete this product?')) {
+							products = products.filter(product => product.id !== id);
+							saveProducts(products);
+							alert(translations[lang].deletedSuccess);
+							showAddProductPage();
+						}
+					}
+				});
+			}
+
+			const cancelEdit = document.getElementById('cancelEdit');
+			if (cancelEdit) {
+				cancelEdit.addEventListener('click', () => {
+					editingProductId = null;
+					showAddProductPage();
+				});
+			}
+
+			// wire carousel buttons in admin view
+			document.querySelectorAll('.carousel-prev, .carousel-next').forEach(btn => {
+				btn.addEventListener('click', (e) => {
+					e.preventDefault();
+					const id = Number(btn.dataset.id);
+					const dir = btn.classList.contains('carousel-next') ? 1 : -1;
+					const card = document.querySelector(`.product-card[data-id="${id}"]`);
+					if (!card) return;
+					const img = card.querySelector('.carousel-image');
+					const prod = products.find(x => x.id === id);
+					if (!prod) return;
+					const count = (prod.images && prod.images.length) || (prod.image ? 1 : 0);
+					if (count === 0) return;
+					let idx = Number(img.dataset.index) + dir;
+					if (idx < 0) idx = count - 1;
+					if (idx >= count) idx = 0;
+					img.dataset.index = idx;
+					img.src = getProductImage(prod, idx);
+				});
+			});
+		}
+
+		function showManageStorePage() {
+			const lang = langSelect.value;
+			content.innerHTML = `
+				<div class="manage-store-container">
+					<div class="manage-header">
+						<h1>${translations[lang].editStoreProfile}</h1>
+					</div>
+					
+					<div class="manage-content">
+						<div class="edit-profile-section">
+							<div class="profile-preview">
+								<div class="logo-preview">
+									<img id="logoDragPreview" src="${storeData.logo}" alt="logo" class="logo-preview-img">
+									<label class="logo-upload-label">
+										<input type="file" id="logoUpload" accept="image/*" style="display:none;">
+										<span class="upload-btn">📷 ${translations[lang].changeLogo}</span>
+									</label>
+								</div>
+							</div>
+							
+							<form id="storeEditForm" class="store-edit-form">
+								<div class="form-group">
+									<label>${translations[lang].storeName}</label>
+									<input type="text" id="storeName" value="${storeData.storeName}" placeholder="${translations[lang].storeName}" required>
+								</div>
+								
+								<div class="form-group">
+									<label>${translations[lang].storeSubtitle}</label>
+									<input type="text" id="storeSubtitle" value="${storeData.storeSubtitle}" placeholder="${translations[lang].storeSubtitle}" required>
+								</div>
+								
+								<div class="form-group">
+									<label>${translations[lang].storeDescription}</label>
+									<textarea id="storeDescription" rows="4" placeholder="${translations[lang].storeDescription}" required>${storeData.description}</textarea>
+								</div>
+								
+								<button type="submit" class="save-btn">${translations[lang].saveChanges}</button>
+							</form>
+						</div>
+						
+						<div class="posts-manager-section">
+							<h2>${translations[lang].storePosts}</h2>
+							<button type="button" id="addPostBtn" class="add-post-btn">+ ${translations[lang].addPost}</button>
+							
+							<div class="posts-grid">
+								${storeData.posts && storeData.posts.length > 0 ? storeData.posts.map((post, idx) => `
+									<div class="post-item-manage" data-index="${idx}">
+										<img src="${post.image}" alt="post" loading="lazy" decoding="async">
+										<div class="post-overlay">
+											<button type="button" class="delete-post-btn" data-index="${idx}">🗑️</button>
+										</div>
+										${post.caption ? `<p class="post-caption">${post.caption}</p>` : ''}
+									</div>
+								`).join('') : `<p class="empty-state">${translations[lang].noProducts}</p>`}
+							</div>
+						</div>
+					</div>
+				</div>
+			`;
+
+			// Handle logo upload
+			const logoUpload = document.getElementById('logoUpload');
+			if (logoUpload) {
+				logoUpload.addEventListener('change', async (e) => {
+					const file = e.target.files[0];
+					if (file) {
+						const reader = new FileReader();
+						reader.onload = (event) => {
+							const preview = document.getElementById('logoDragPreview');
+							preview.src = event.target.result;
+							storeData.logo = event.target.result;
+						};
+						reader.readAsDataURL(file);
+					}
+				});
+			}
+
+			// Handle form submission
+			const storeEditForm = document.getElementById('storeEditForm');
+			if (storeEditForm) {
+				storeEditForm.addEventListener('submit', (e) => {
+					e.preventDefault();
+					storeData.storeName = document.getElementById('storeName').value.trim();
+					storeData.storeSubtitle = document.getElementById('storeSubtitle').value.trim();
+					storeData.description = document.getElementById('storeDescription').value.trim();
+					saveStoreData(storeData);
+					alert(translations[lang].changesSaved);
+				});
+			}
+
+			// Handle add post button
+			const addPostBtn = document.getElementById('addPostBtn');
+			if (addPostBtn) {
+				addPostBtn.addEventListener('click', () => {
+					showAddPostPage();
+				});
+			}
+
+			// Handle delete post
+			content.querySelectorAll('.delete-post-btn').forEach(btn => {
+				btn.addEventListener('click', () => {
+					const idx = Number(btn.dataset.index);
+					if (confirm('${lang === 'ar' ? 'هل تريد حذف هذه الصورة؟' : lang === 'fr' ? 'Supprimer cette photo ?' : 'Delete this photo?'}')) {
+						storeData.posts.splice(idx, 1);
+						saveStoreData(storeData);
+						showManageStorePage();
+					}
+				});
+			});
+		}
+
+		function showAddPostPage() {
+			const lang = langSelect.value;
+			content.innerHTML = `
+				<div class="add-post-container">
+					<h1>${translations[lang].addPost}</h1>
+					<form id="addPostForm" class="add-post-form">
+						<div class="form-group">
+							<label>${translations[lang].productImage}</label>
+							<input type="file" id="postImage" accept="image/*" required>
+							<div id="postImagePreview" class="post-image-preview"></div>
+						</div>
+						<div class="form-group">
+							<label>${translations[lang].productDesc}</label>
+							<textarea id="postCaption" rows="3" placeholder="${translations[lang].productDesc}"></textarea>
+						</div>
+						<div class="form-actions">
+							<button type="submit" class="save-btn">${translations[lang].saveProduct}</button>
+							<button type="button" class="cancel-btn" id="cancelAddPost">${translations[lang].cancelEdit}</button>
+						</div>
+					</form>
+				</div>
+			`;
+
+			const postImageInput = document.getElementById('postImage');
+			const postImagePreview = document.getElementById('postImagePreview');
+
+			if (postImageInput) {
+				postImageInput.addEventListener('change', (e) => {
+					const file = e.target.files[0];
+					if (file) {
+						const reader = new FileReader();
+						reader.onload = (event) => {
+							postImagePreview.innerHTML = `<img src="${event.target.result}" alt="preview" style="max-width:100%; border-radius: 12px;">`;
+							postImageInput.dataset.imageData = event.target.result;
+						};
+						reader.readAsDataURL(file);
+					}
+				});
+			}
+
+			const addPostForm = document.getElementById('addPostForm');
+			if (addPostForm) {
+				addPostForm.addEventListener('submit', (e) => {
+					e.preventDefault();
+					if (!postImageInput.dataset.imageData) {
+						alert(translations[lang].productImage);
+						return;
+					}
+					const newPost = {
+						id: Date.now(),
+						image: postImageInput.dataset.imageData,
+						caption: document.getElementById('postCaption').value.trim(),
+						createdAt: new Date().toISOString()
+					};
+					if (!storeData.posts) storeData.posts = [];
+					storeData.posts.unshift(newPost);
+					saveStoreData(storeData);
+					alert(translations[lang].addedSuccess);
+					showManageStorePage();
+				});
+			}
+
+			const cancelAddPost = document.getElementById('cancelAddPost');
+			if (cancelAddPost) {
+				cancelAddPost.addEventListener('click', () => {
+					showManageStorePage();
+				});
+			}
+		}
+
+		function showUsersPage() {
+			const lang = langSelect.value;
+			const users = loadUsers();
+			content.innerHTML = `
+				<h1>${translations[lang].users}</h1>
+				<p>${translations[lang].allUsers}</p>
+				<div class="users-container">
+					${users.length === 0 ? `<p class="empty-state">${translations[lang].noUsers}</p>` : `
+						<div class="users-list">
+							${users.map(user => `
+								<div class="user-card">
+									<div class="user-card-header">👤</div>
+									<div class="user-card-body">
+										<h3>${user.firstName} ${user.lastName}</h3>
+										<p class="user-date">${new Date(user.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-DZ' : lang === 'fr' ? 'fr-FR' : 'en-US')}</p>
+									</div>
+								</div>
+							`).join('')}
+						</div>
+					`}
+				</div>
+			`;
+		}
+
+		roleSelect.addEventListener('change', () => {
+			const role = roleSelect.value;
+			if (role === 'admin') {
+				const pw = prompt('Veuillez entrer le mot de passe / أدخل كلمة المرور / Enter password');
+				if (pw === PASSWORD) {
+					sessionStorage.setItem('isAdmin','true');
+					alert('تم التحقق. وضع المسؤول مفعل. / Admin mode enabled');
+				} else {
+					alert('كلمة مرور خاطئة. سيتم البقاء في وضع المستخدم.');
+					roleSelect.value = 'user';
+					sessionStorage.setItem('isAdmin','false');
+				}
+			} else {
+				sessionStorage.setItem('isAdmin','false');
+			}
+			renderNav(roleSelect.value);
+
+			// hamburger toggle behavior
+			if (hamburgerBtn) {
+				hamburgerBtn.addEventListener('click', () => {
+					mainNav.classList.toggle('open');
+					const expanded = mainNav.classList.contains('open');
+					hamburgerBtn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+				});
+			}
+		});
+
+		langSelect.addEventListener('change', () => {
+			translate(langSelect.value);
+			if (content.querySelector('h1')) {
+				const currentAction = content.dataset.currentAction;
+				if (currentAction) handleNavAction(currentAction);
+			}
+		});
+
+		// initialize
+		if (!sessionStorage.getItem('isAdmin')) sessionStorage.setItem('isAdmin','false');
+		currentUser = loadCurrentUser();
+		updateUserProfile();
+
+		if (currentUser) {
+			translate(langSelect.value || 'ar');
+			renderNav(roleSelect.value);
+			showProductsPage();
+		} else {
+			translate(langSelect.value || 'ar');
+			showLoginPage();
+		}
+
+		profileBtn.addEventListener('click', (e) => {
+			e.stopPropagation();
+			showProfileMenu();
+		});
+	</script>
+</body>
+</html>

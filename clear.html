@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html>
+<head><title>Clear Storage</title></head>
+<body>
+<h1>جاري حذف البيانات المخزنة...</h1>
+<script>
+localStorage.clear();
+sessionStorage.clear();
+setTimeout(() => {
+  window.location.href = 'index1.html';
+}, 500);
+</script>
+</body>
+</html>
